@@ -777,20 +777,43 @@ export function computeTreeLayout(treeNodes, opts = {}) {
             initAngle += span
         }
 
-        const radii = [0]
+        const rMin = [0]
         for (let d = 1; d <= maxDepth; d++) {
             const list = depthNodes.get(d) || []
             let minArcRadius = 0
             for (const u of list) {
                 const ang = angleOf.get(u) || 0
-                // Top & bottom arcs place labels side-by-side horizontally -> wider 124px chord clearance
+                // Top & bottom arcs place labels side-by-side horizontally -> wider 126px chord clearance
                 const horizFactor = Math.abs(Math.sin(ang))
                 const reqArc = 102 + horizFactor * 24
                 const wu = Math.max(0.8, weightOf.get(u) || 1)
                 const needed = (reqArc * totalRootW) / (2 * Math.PI * wu)
                 if (needed > minArcRadius) minArcRadius = needed
             }
-            radii[d] = Math.max(radii[d - 1] + 162, minArcRadius)
+            rMin[d] = Math.max(rMin[d - 1] + 156, minArcRadius)
+        }
+
+        // Upper concave hull of (d, rMin[d]):
+        //   1. Preserves r[d] >= rMin[d] (strictly 0 overlaps)
+        //   2. Preserves minimal outer diameter r[maxDepth] === rMin[maxDepth]
+        //   3. Enforces monotonic botanical rhythm: delta_r[1] >= delta_r[2] >= ... >= delta_r[D]
+        //      eliminating cramped inner rings followed by giant empty moats.
+        const radii = [0]
+        let curD = 0
+        while (curD < maxDepth) {
+            let bestJ = curD + 1
+            let bestSlope = -Infinity
+            for (let j = curD + 1; j <= maxDepth; j++) {
+                const slope = (rMin[j] - radii[curD]) / (j - curD)
+                if (slope >= bestSlope) {
+                    bestSlope = slope
+                    bestJ = j
+                }
+            }
+            for (let k = curD + 1; k <= bestJ; k++) {
+                radii[k] = Math.round(radii[curD] + bestSlope * (k - curD))
+            }
+            curD = bestJ
         }
 
         const place = (node, depth, branchRoot) => {

@@ -177,6 +177,17 @@ test('computeTreeLayout supports all 4 isomorphic layouts with zero overlaps eve
         return Math.round(Math.hypot(n.x - radCenter.x, n.y - radCenter.y))
     }))
     assert.equal(radRadii.size, 1, `expected clean single concentric ring per depth in radial layout, got ${radRadii.size}`)
+    // Upper concave hull invariant: radial steps are monotonically non-increasing (inner ring gap >= outer ring gap)
+    const ringByDepth = new Map()
+    for (const n of radBig.nodes) {
+        if (!ringByDepth.has(n.depth)) ringByDepth.set(n.depth, Math.round(Math.hypot(n.x - radCenter.x, n.y - radCenter.y)))
+    }
+    const r0 = ringByDepth.get(0) || 0
+    const r1 = ringByDepth.get(1)
+    const r2 = ringByDepth.get(2)
+    const r3 = ringByDepth.get(3)
+    assert.ok((r1 - r0) >= (r2 - r1) - 2, `radial inner step (${r1 - r0}) should be >= middle step (${r2 - r1})`)
+    assert.ok((r2 - r1) >= (r3 - r2) - 2, `radial middle step (${r2 - r1}) should be >= outer step (${r3 - r2})`)
 
     // Empty tree fallback
     const emptyL = computeUpwardLayout([])
