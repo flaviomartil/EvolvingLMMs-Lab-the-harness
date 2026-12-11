@@ -4,6 +4,10 @@ title: Changelog
 
 Changes in each public release are recorded below.
 
+## 0.91.2
+
+- On macOS, opening the desktop app replaces an idle session host started under another app so the desktop app’s Accessibility and Screen Recording permissions apply. Open sessions continue on their existing host.
+
 ## 0.91.1
 
 - Fix an `UnboundLocalError` in `Service.start()` when an identity fails to boot and deterministic self-healing finds nothing to repair, restoring per-identity fault isolation and surfacing the real startup error instead of aborting the entire agent background service.
